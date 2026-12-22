@@ -1,17 +1,43 @@
+import logging
 import os
 import pickle
 
 import pandas as pd
+import sklearn
 from flask import Flask, jsonify, render_template, request
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("app")
 
 app = Flask(__name__)
 
-MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Random_Forest.pkl")
-with open(MODEL_PATH, "rb") as f:
-    model = pickle.load(f)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_FILE = "Random_Forest.pkl"
 
-# Column order must match the training data exactly.
-FEATURES = list(model.feature_names_in_)
+
+def find_model_path():
+    """Look for the model next to app.py (or in ./model), ignoring letter case."""
+    for folder in (BASE_DIR, os.path.join(BASE_DIR, "model"), os.getcwd()):
+        if not os.path.isdir(folder):
+            continue
+        for name in os.listdir(folder):
+            if name.lower() == MODEL_FILE.lower():
+                return os.path.join(folder, name)
+    raise FileNotFoundError(
+        f"{MODEL_FILE} not found. Files next to app.py: {sorted(os.listdir(BASE_DIR))}"
+    )
+
+
+try:
+    MODEL_PATH = find_model_path()
+    with open(MODEL_PATH, "rb") as f:
+        model = pickle.load(f)
+    FEATURES = list(model.feature_names_in_)  # must match training column order
+    MODEL_ERROR = None
+    log.info("Loaded model from %s (scikit-learn %s)", MODEL_PATH, sklearn.__version__)
+except Exception as exc:  # keep the server alive so the real error shows in Render logs
+    model, FEATURES, MODEL_ERROR = None, [], f"{type(exc).__name__}: {exc}"
+    log.exception("Could not load model (running scikit-learn %s)", sklearn.__version__)
 
 # Categorical encodings (alphabetical label encoding, as produced by sklearn's LabelEncoder).
 # If you encoded these differently in your notebook, change the numbers here.
@@ -54,6 +80,8 @@ def index():
 
 @app.route("/predict", methods=["POST"])
 def predict():
+    if model is None:
+        return jsonify(error=f"Model is not available on the server ({MODEL_ERROR})"), 503
     try:
         data = request.get_json(silent=True) or request.form.to_dict()
         age = float(data["age"])
@@ -77,7 +105,9 @@ def predict():
 
 @app.route("/health")
 def health():
-    return {"status": "ok"}
+    if model is None:
+        return {"status": "error", "detail": MODEL_ERROR}, 503
+    return {"status": "ok", "scikit_learn": sklearn.__version__}
 
 
 if __name__ == "__main__":
