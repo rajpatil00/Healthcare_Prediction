@@ -45,17 +45,21 @@ def encode_form(form):
     return pd.DataFrame([row], columns=FEATURES)
 
 
-@app.route("/", methods=["GET"])
-def index():
+def render_page(result=None, error=None, form_values=None, status=200):
     return render_template(
         "index.html",
         options=CATEGORY_OPTIONS,
         numeric=NUMERIC_FEATURES,
         features=FEATURES,
-        result=None,
-        error=None,
-        form_values={},
-    )
+        result=result,
+        error=error,
+        form_values=form_values or {},
+    ), status
+
+
+@app.route("/", methods=["GET"])
+def index():
+    return render_page()
 
 
 @app.route("/predict", methods=["POST"])
@@ -63,33 +67,17 @@ def predict():
     try:
         X = encode_form(request.form)
     except (ValueError, TypeError) as exc:
-        return render_template(
-            "index.html",
-            options=CATEGORY_OPTIONS,
-            numeric=NUMERIC_FEATURES,
-            features=FEATURES,
-            result=None,
-            error=f"Please check your input. {exc}",
-            form_values=request.form,
-        ), 400
+        return render_page(error=f"Please check your input. {exc}",
+                           form_values=request.form, status=400)
 
     prediction = model.predict(X)[0]
     probabilities = model.predict_proba(X)[0]
     proba_map = {cls: round(float(p) * 100, 2) for cls, p in zip(CLASSES, probabilities)}
-
     result = {
         "prediction": str(prediction),
         "probabilities": dict(sorted(proba_map.items(), key=lambda kv: kv[1], reverse=True)),
     }
-    return render_template(
-        "index.html",
-        options=CATEGORY_OPTIONS,
-        numeric=NUMERIC_FEATURES,
-        features=FEATURES,
-        result=result,
-        error=None,
-        form_values=request.form,
-    )
+    return render_page(result=result, form_values=request.form)
 
 
 @app.route("/api/predict", methods=["POST"])
