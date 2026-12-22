@@ -1,7 +1,5 @@
-Flask
+flask
 gunicorn
-pandas
 numpy
+pandas
 scikit-learn
-joblib
-huggingface_hub
