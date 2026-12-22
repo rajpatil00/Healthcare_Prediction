@@ -10,14 +10,18 @@ warnings.filterwarnings("ignore", category=UserWarning)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "Random_Forest.pkl")
 
-with open(MODEL_PATH, "rb") as f:
-    model = pickle.load(f)
+try:
+    with open(MODEL_PATH, "rb") as f:
+        model = pickle.load(f)
+except TypeError as e:
+    raise RuntimeError(
+        "Could not load Random_Forest.pkl. It was saved with scikit-learn 1.7.2, "
+        "so requirements.txt must pin scikit-learn==1.7.2 and the app must run "
+        "on Python 3.11-3.13 (see .python-version)."
+    ) from e
 
-# Feature order must match the order the model was trained with.
 FEATURES = list(model.feature_names_in_)
 
-# Categorical encodings used during training (label-encoded, alphabetical order).
-# If your training encoder used a different order, update these mappings.
 GENDER = {"Female": 0, "Male": 1}
 BLOOD_TYPE = {"A+": 0, "A-": 1, "AB+": 2, "AB-": 3, "B+": 4, "B-": 5, "O+": 6, "O-": 7}
 MEDICAL_CONDITION = {
