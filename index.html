@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Random Forest Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <span class="badge">Random Forest Classifier</span>
+      <h1>Patient Outcome Predictor</h1>
+      <p>Enter the patient details below and the model will estimate the test result category.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="layout">
+      <section class="card form-card">
+        <h2>Patient details</h2>
+
+        {% if error %}
+          <div class="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/" autocomplete="off">
+          <div class="grid">
+            <div class="field">
+              <label for="age">Age</label>
+              <input type="number" id="age" name="age" min="0" max="120" required
+                     value="{{ form_data.get('age', '') }}" placeholder="e.g. 45">
+            </div>
+
+            <div class="field">
+              <label for="gender">Gender</label>
+              <select id="gender" name="gender" required>
+                <option value="" disabled {% if not form_data.get('gender') %}selected{% endif %}>Select gender</option>
+                {% for name in options.gender %}
+                  <option value="{{ name }}" {% if form_data.get('gender') == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="blood_type">Blood type</label>
+              <select id="blood_type" name="blood_type" required>
+                <option value="" disabled {% if not form_data.get('blood_type') %}selected{% endif %}>Select blood type</option>
+                {% for name in options.blood_type %}
+                  <option value="{{ name }}" {% if form_data.get('blood_type') == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="medical_condition">Medical condition</label>
+              <select id="medical_condition" name="medical_condition" required>
+                <option value="" disabled {% if not form_data.get('medical_condition') %}selected{% endif %}>Select condition</option>
+                {% for name in options.medical_condition %}
+                  <option value="{{ name }}" {% if form_data.get('medical_condition') == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="insurance_provider">Insurance provider</label>
+              <select id="insurance_provider" name="insurance_provider" required>
+                <option value="" disabled {% if not form_data.get('insurance_provider') %}selected{% endif %}>Select provider</option>
+                {% for name in options.insurance_provider %}
+                  <option value="{{ name }}" {% if form_data.get('insurance_provider') == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="admission_type">Admission type</label>
+              <select id="admission_type" name="admission_type" required>
+                <option value="" disabled {% if not form_data.get('admission_type') %}selected{% endif %}>Select type</option>
+                {% for name in options.admission_type %}
+                  <option value="{{ name }}" {% if form_data.get('admission_type') == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="medication">Medication</label>
+              <select id="medication" name="medication" required>
+                <option value="" disabled {% if not form_data.get('medication') %}selected{% endif %}>Select medication</option>
+                {% for name in options.medication %}
+                  <option value="{{ name }}" {% if form_data.get('medication') == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="billing_amount">Billing amount ($)</label>
+              <input type="number" id="billing_amount" name="billing_amount" min="0" step="0.01" required
+                     value="{{ form_data.get('billing_amount', '') }}" placeholder="e.g. 2500.00">
+            </div>
+          </div>
+
+          <button type="submit" class="btn">Run prediction</button>
+        </form>
+      </section>
+
+      <aside class="card result-card">
+        <h2>Prediction</h2>
+
+        {% if result %}
+          {% set tone = result.label | lower %}
+          <div class="result-label tone-{{ tone }}">{{ result.label }}</div>
+          <p class="result-sub">Model confidence: <strong>{{ result.confidence }}%</strong></p>
+
+          <div class="bars">
+            {% for p in result.probabilities %}
+              <div class="bar-row">
+                <div class="bar-head">
+                  <span>{{ p.name }}</span>
+                  <span>{{ p.value }}%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill fill-{{ p.name | lower }}" style="width: {{ p.value }}%"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="placeholder">
+            <div class="placeholder-icon">&#9889;</div>
+            <p>Fill in the form and submit to see the predicted category and class probabilities here.</p>
+          </div>
+        {% endif %}
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Predictions are generated by a machine learning model and are not a substitute for professional medical judgement.</p>
+  </footer>
+</body>
+</html>
