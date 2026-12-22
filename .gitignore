@@ -1,8 +1,0 @@
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.env
-healthcare_dataset.csv
-Random_Forest.pkl
-.ipynb_checkpoints/
