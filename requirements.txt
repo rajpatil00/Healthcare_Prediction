@@ -1,5 +1,6 @@
-flask
-gunicorn
-scikit-learn
-numpy
-pandas
+
+flask==3.1.2
+gunicorn==23.0.0
+scikit-learn==1.7.2
+numpy==2.2.6
+pandas==2.2.3
