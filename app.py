@@ -1,17 +1,45 @@
+import logging
 import math
 import os
 import pickle
 
 import pandas as pd
+import sklearn
 from flask import Flask, jsonify, render_template, request
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "random.pkl")
+REQUIRED_SKLEARN = "1.7.2"  # version the model was trained and saved with
 
-with open(MODEL_PATH, "rb") as f:
-    model = pickle.load(f)
+
+def load_model(path):
+    """Load the pickled model and fail with a clear message on version problems."""
+    try:
+        with open(path, "rb") as f:
+            loaded = pickle.load(f)
+    except TypeError as e:
+        raise RuntimeError(
+            f"Could not load {path}. This usually means the scikit-learn version "
+            f"does not match the one the model was saved with ({REQUIRED_SKLEARN}). "
+            f"Installed version: {sklearn.__version__}. Pin scikit-learn=={REQUIRED_SKLEARN} "
+            f"in requirements.txt and use Python 3.12 on Render."
+        ) from e
+
+    saved_version = loaded.__getstate__().get("_sklearn_version")
+    if saved_version and saved_version != sklearn.__version__:
+        log.warning(
+            "Model was saved with scikit-learn %s but %s is installed. "
+            "Predictions may be unreliable.", saved_version, sklearn.__version__,
+        )
+    return loaded
+
+
+model = load_model(MODEL_PATH)
 
 # Column names in the exact order the model was trained on
 FEATURES = list(model.feature_names_in_)
@@ -126,7 +154,7 @@ def api_predict():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok"})
+    return jsonify({"status": "ok", "sklearn": sklearn.__version__})
 
 
 if __name__ == "__main__":
